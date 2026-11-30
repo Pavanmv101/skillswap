@@ -367,7 +367,7 @@ export default function Swaps() {
                         <div className="swap-meta-row">
                           {s.scheduledAt && (
                             <span className="meta-pill meta-schedule">
-                              📅 {new Date(s.scheduledAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short', timeZoneName: 'short' })}
+                              📅 {new Date(s.scheduledAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
                             </span>
                           )}
                           {s.compatibilityScore > 0 && (
@@ -441,6 +441,16 @@ export default function Swaps() {
                           >
                             ✅ Mark Completed
                           </button>
+                          {isSender && (
+                            <button
+                              className="btn btn-muted btn-sm"
+                              disabled={actionLoading === s._id + 'cancel'}
+                              onClick={() => handleAction(s._id, 'cancel', { reason: 'Cancelled by sender' })}
+                              style={{ color: 'var(--danger)' }}
+                            >
+                              Cancel Session
+                            </button>
+                          )}
                         </>
                       )}
 

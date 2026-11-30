@@ -141,7 +141,7 @@ export default function ScheduleModal({ swap, onClose }) {
             <h3>Session Scheduled!</h3>
             <p style={{ color: 'var(--text-muted)', margin: '.75rem 0 1.5rem', lineHeight: 1.5 }}>
               Session confirmed with <strong>{partner?.name || 'partner'}</strong> for{' '}
-              <strong>{new Date(dateTime).toLocaleString([], { dateStyle: 'full', timeStyle: 'short', timeZoneName: 'short' })}</strong>.
+              <strong>{new Date(dateTime).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })}</strong>.
             </p>
             <button className="btn btn-primary btn-block" onClick={onClose}>
               Done
