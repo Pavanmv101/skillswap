@@ -7,9 +7,11 @@ const {
   getVerificationDetails,
   approveVerification,
   rejectVerification,
+  getAdminOverview,
 } = require('../controllers/adminVerificationController');
 
 // All admin routes strictly require both authenticated token AND admin role
+router.get('/overview',                  protect, adminOnly, getAdminOverview);
 router.get('/verifications',             protect, adminOnly, listVerifications);
 router.get('/verifications/:id',         protect, adminOnly, getVerificationDetails);
 router.put('/verifications/:id/approve', protect, adminOnly, approveVerification);

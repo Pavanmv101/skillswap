@@ -18,6 +18,7 @@ import Dashboard     from './pages/Dashboard'
 // Route-based code-splitting for specialized & secondary workspace pages
 const Room               = lazy(() => import('./pages/Room'))
 const AdminVerifications = lazy(() => import('./pages/AdminVerifications'))
+const AdminDashboard     = lazy(() => import('./pages/AdminDashboard'))
 const LearningDashboard  = lazy(() => import('./pages/LearningDashboard'))
 const Recommendations    = lazy(() => import('./pages/Recommendations'))
 const PublicProfile      = lazy(() => import('./pages/PublicProfile'))
@@ -52,6 +53,18 @@ function AdminRoute({ children }) {
   if (!token) return <Navigate to="/login" replace />
   if (user?.role !== 'admin') return <Navigate to="/dashboard" replace />
   return children
+}
+
+function RoleAwareDashboard() {
+  const { user } = useAuth()
+  if (user?.role === 'admin') {
+    return (
+      <Suspense fallback={<PageFallback />}>
+        <AdminDashboard />
+      </Suspense>
+    )
+  }
+  return <Dashboard />
 }
 
 function AppLayout() {
@@ -125,7 +138,7 @@ function AppLayout() {
               <Route path="/"               element={<Landing />} />
               <Route path="/login"          element={<Navigate to="/dashboard" replace />} />
               <Route path="/register"       element={<Navigate to="/dashboard" replace />} />
-              <Route path="/dashboard"      element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+              <Route path="/dashboard"      element={<PrivateRoute><RoleAwareDashboard /></PrivateRoute>} />
               <Route path="/profile"        element={<PrivateRoute><Profile /></PrivateRoute>} />
               <Route path="/profile/:id"    element={<PrivateRoute><PublicProfile /></PrivateRoute>} />
               <Route path="/matches"        element={<PrivateRoute><Matches /></PrivateRoute>} />

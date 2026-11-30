@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const SkillVerification = require('../models/SkillVerification');
 const User = require('../models/User');
+const SwapRequest = require('../models/SwapRequest');
+const CircularExchange = require('../models/CircularExchange');
 const { createAndEmitNotification } = require('../services/notificationService');
 
 // GET /api/admin/verifications
@@ -205,3 +207,102 @@ exports.rejectVerification = async (req, res) => {
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 };
+
+// GET /api/admin/overview
+// Platform-wide administrative overview for Admin Dashboard
+exports.getAdminOverview = async (req, res) => {
+  try {
+    const [
+      totalUsers,
+      studentUsers,
+      adminUsers,
+      verifiedUsers,
+      totalSwaps,
+      activeSwaps,
+      completedSwaps,
+      pendingSwaps,
+      cancelledSwaps,
+      rejectedSwaps,
+      pendingVerifications,
+      verifiedVerifications,
+      rejectedVerifications,
+      totalCircular,
+      activeCircular,
+      completedCircular,
+      recentVerifications,
+      recentSwaps,
+      recentUsers
+    ] = await Promise.all([
+      User.countDocuments(),
+      User.countDocuments({ role: 'student' }),
+      User.countDocuments({ role: 'admin' }),
+      User.countDocuments({ 'skillsOffered.verified': true }),
+      SwapRequest.countDocuments(),
+      SwapRequest.countDocuments({ status: 'accepted' }),
+      SwapRequest.countDocuments({ status: 'completed' }),
+      SwapRequest.countDocuments({ status: 'pending' }),
+      SwapRequest.countDocuments({ status: 'cancelled' }),
+      SwapRequest.countDocuments({ status: 'rejected' }),
+      SkillVerification.countDocuments({ status: 'pending' }),
+      SkillVerification.countDocuments({ status: 'verified' }),
+      SkillVerification.countDocuments({ status: 'rejected' }),
+      CircularExchange.countDocuments(),
+      CircularExchange.countDocuments({ status: { $in: ['accepted', 'in_progress'] } }),
+      CircularExchange.countDocuments({ status: 'completed' }),
+      SkillVerification.find({ status: 'pending' })
+        .populate('user', 'name email skillsOffered')
+        .sort({ createdAt: -1 })
+        .limit(5),
+      SwapRequest.find()
+        .populate('fromUser', 'name email')
+        .populate('toUser', 'name email')
+        .sort({ updatedAt: -1 })
+        .limit(6),
+      User.find({ role: { $ne: 'admin' } })
+        .select('name email skillsOffered skillsWanted createdAt')
+        .sort({ createdAt: -1 })
+        .limit(6),
+    ]);
+
+    res.status(200).json({
+      metrics: {
+        users: {
+          total: totalUsers,
+          students: studentUsers,
+          admins: adminUsers,
+          verified: verifiedUsers,
+        },
+        swaps: {
+          total: totalSwaps,
+          active: activeSwaps,
+          completed: completedSwaps,
+          pending: pendingSwaps,
+          cancelled: cancelledSwaps,
+          rejected: rejectedSwaps,
+        },
+        circular: {
+          total: totalCircular,
+          active: activeCircular,
+          completed: completedCircular,
+        },
+        verifications: {
+          pending: pendingVerifications,
+          verified: verifiedVerifications,
+          rejected: rejectedVerifications,
+          total: pendingVerifications + verifiedVerifications + rejectedVerifications,
+        },
+      },
+      recentVerifications,
+      recentSwaps,
+      recentUsers,
+      system: {
+        status: 'healthy',
+        uptime: Math.floor(process.uptime()),
+        timestamp: new Date().toISOString(),
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+};
+
