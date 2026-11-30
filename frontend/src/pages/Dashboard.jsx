@@ -39,7 +39,9 @@ function calculateBayesianReliability(completed = 0, failed = 0) {
   const p0 = 0.70
   const k = 3.0
   if (c === 0 && f === 0) return 70
-  const score = (c + (k * p0)) / (c + f + k)
+  const rawScore = (c + (k * p0)) / (c + f + k)
+  // Round to 4 decimal places first to prevent IEEE-754 binary floating-point artifacts (e.g. 0.7749999999999999 -> 0.7750)
+  const score = Math.round(rawScore * 10000) / 10000
   return Math.round(score * 100)
 }
 

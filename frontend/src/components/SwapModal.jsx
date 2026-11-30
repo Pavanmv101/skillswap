@@ -3,8 +3,8 @@ import api from '../api/axios'
 import Avatar from './Avatar'
 import { useToast } from '../context/ToastContext'
 
-export default function SwapModal({ match, onClose }) {
-  const targetUser = match?.user || match
+export default function SwapModal({ match, peer, compatibilityScore, onClose, onSuccess }) {
+  const targetUser = match?.user || peer || match
   const defOffered = (match?.reverseMatches?.[0]) || ''
   const defWanted  = (match?.forwardMatches?.[0])  || ''
   const [offeredSkill, setOfferedSkill] = useState(defOffered)
@@ -20,14 +20,15 @@ export default function SwapModal({ match, onClose }) {
     setLoading(true)
     try {
       await api.post('/swap', {
-        toUser: targetUser._id,
+        toUser: targetUser?._id || targetUser?.id,
         offeredSkill: offeredSkill.trim(),
         wantedSkill: wantedSkill.trim(),
-        compatibilityScore: match?.compatibilityScore ?? 0,
+        compatibilityScore: match?.compatibilityScore ?? compatibilityScore ?? 0,
         compatibilityNote: match?.compatibilityNote ?? ''
       })
       setSent(true)
       addToast(`Swap proposal sent to ${targetUser?.name}! 🚀`, 'success')
+      if (onSuccess) onSuccess()
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to send request'
       setError(msg)

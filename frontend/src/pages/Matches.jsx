@@ -437,6 +437,7 @@ export default function Matches() {
       {/* Swap Request Modal */}
       {swapTarget && (
         <SwapModal
+          match={swapTarget}
           peer={swapTarget.user}
           compatibilityScore={swapTarget.compatibilityScore}
           onClose={() => setSwapTarget(null)}
