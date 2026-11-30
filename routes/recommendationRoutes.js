@@ -11,6 +11,7 @@ const {
 } = require('../controllers/recommendationController');
 
 // All routes require authentication
+router.get('/',           protect, getRecommendedPartners);
 router.get('/partners',   protect, getRecommendedPartners);
 router.get('/dashboard',  protect, getDashboardRecommendations);
 router.get('/skills',     protect, getSkillSuggestions);

@@ -7,6 +7,8 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const connectDB = require('./config/db');
 
+const { rateLimit } = require('express-rate-limit');
+
 // Import routes
 const authRoutes = require('./routes/authRoutes');
 const profileRoutes = require('./routes/profileRoutes');
@@ -70,7 +72,6 @@ function isAllowedOrigin(origin) {
   // Local development / non-production environment: permit localhost and dev ports
   if (process.env.NODE_ENV !== 'production') {
     if (localDevOrigins.has(origin)) return true;
-    if (configuredClientUrls.length === 0) return true;
   }
 
   // Parse origin strictly using URL API
@@ -179,6 +180,126 @@ connectDB().then(async () => {
 app.use(cors({ origin: corsOriginDelegate, credentials: true }));
 app.use(express.json({ limit: '10mb' }));
 
+// Root endpoint informing visitors that this is the API service
+app.get('/', (req, res) => {
+  const frontendUrl = process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',')[0].trim() : 'https://skillswap-eight-pink.vercel.app';
+  if (req.accepts('html')) {
+    return res.status(200).send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkillSwap API Server</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #0b0f17;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    .card {
+      background: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 40px;
+      max-width: 480px;
+      width: 90%;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(99, 102, 241, 0.15);
+      color: #818cf8;
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    .pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+    h1 {
+      font-size: 1.75rem;
+      margin: 0 0 12px 0;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    p {
+      color: #94a3b8;
+      line-height: 1.6;
+      margin: 0 0 28px 0;
+      font-size: 0.95rem;
+    }
+    .btn {
+      display: inline-block;
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+      color: #ffffff;
+      text-decoration: none;
+      padding: 12px 28px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 1rem;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+    }
+    .links {
+      margin-top: 24px;
+      font-size: 0.85rem;
+      color: #64748b;
+    }
+    .links a {
+      color: #818cf8;
+      text-decoration: none;
+    }
+    .links a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">
+      <div class="pulse"></div>
+      API Server Online
+    </div>
+    <h1>⚡ SkillSwap Backend</h1>
+    <p>You have reached the SkillSwap API service. The interactive web application is hosted separately on Vercel.</p>
+    <a href="${frontendUrl}" class="btn">Launch SkillSwap App &rarr;</a>
+    <div class="links">
+      <p style="margin-top: 16px; margin-bottom: 0;">Endpoints: <a href="/api/health">/api/health</a></p>
+    </div>
+  </div>
+</body>
+</html>`);
+  }
+  res.status(200).json({
+    service: 'SkillSwap API Server',
+    status: 'online',
+    frontend: frontendUrl,
+    healthCheck: '/api/health',
+    timestamp: new Date().toISOString(),
+  });
+});
+
 // Safe Health Check Endpoint for Render keep-alive and UptimeRobot monitoring
 app.get('/api/health', (req, res) => {
   res.status(200).json({
@@ -189,6 +310,20 @@ app.get('/api/health', (req, res) => {
     uptime: Math.floor(process.uptime()),
   });
 });
+
+// Global API rate limiter: 1000 requests per 15 minutes per IP across all /api routes
+const globalApiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 1000,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  statusCode: 429,
+  message: {
+    message: 'Too many requests to the SkillSwap API, please try again after 15 minutes',
+  },
+  skip: (req) => req.path === '/health',
+});
+app.use('/api', globalApiLimiter);
 
 // Mount API routes
 app.use('/api/auth', authRoutes);
@@ -204,6 +339,11 @@ app.use('/api/learning', learningRoutes);
 app.use('/api/cron', cronRoutes);
 app.use('/api/recommendations', recommendationRoutes);
 app.use('/api/circular', circularRoutes);
+
+// Catch-all 404 handler for unknown routes
+app.use((req, res) => {
+  res.status(404).json({ message: `Route ${req.method} ${req.originalUrl} not found` });
+});
 
 // Centralized error handling middleware (handles CORS rejection with 403, body-parser syntax errors with 400)
 app.use((err, req, res, next) => {

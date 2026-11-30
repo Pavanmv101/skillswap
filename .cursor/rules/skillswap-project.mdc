@@ -1,0 +1,89 @@
+---
+description: SkillSwap project architecture, coding standards, testing and safety rules
+alwaysApply: true
+---
+
+# SkillSwap — Project Instructions
+
+## 1. Project identity
+SkillSwap is a peer-to-peer skill barter and learning platform.
+Treat the existing repository as the source of truth.
+Understand existing code before proposing or implementing changes.
+
+## 2. Technology stack
+- Backend: Node.js and Express.js 5
+- Database: MongoDB with Mongoose
+- Frontend: React 18, Vite and React Router v6
+- Authentication: JWT and bcryptjs
+- Real-time communication: Socket.io
+- Video calling: Native WebRTC using RTCPeerConnection
+- State management: React Context API
+- Language: JavaScript
+
+Do not introduce TypeScript, Redux, Tailwind, GraphQL or Jitsi.
+Do not migrate the architecture without explicit approval.
+
+## 3. Existing architecture
+Respect existing controllers, models, routes, middleware and services.
+Preserve existing API contracts and frontend-backend integration.
+Reuse existing utilities and components instead of duplicating functionality.
+
+## 4. Real-time functionality
+- Preserve existing Socket.io event names and payload structures.
+- Preserve WebRTC offer, answer and ICE candidate signaling.
+- Maintain audio/video controls and screen-sharing functionality.
+- Do not replace Native WebRTC with a third-party video platform.
+- Consider connection cleanup, reconnection and error handling.
+
+## 5. Security
+- Never expose secrets, JWT tokens or database credentials.
+- Never modify .env files unless explicitly requested.
+- Validate and sanitize user input.
+- Enforce authentication and authorization on protected endpoints.
+- Avoid weakening CORS, security middleware or rate limits.
+- Never disable security hooks to bypass a problem.
+
+## 6. Coding standards
+- Follow existing project naming and formatting conventions.
+- Write maintainable, modular JavaScript.
+- Use async/await and proper error handling.
+- Avoid unnecessary dependencies.
+- Avoid unrelated refactoring.
+- Keep changes small and focused.
+
+## 7. Testing and verification
+- Inspect package.json before selecting commands.
+- Reuse existing test scripts and test conventions.
+- Run relevant tests after changes.
+- Run the frontend production build when frontend code changes.
+- Never claim tests passed unless they were actually executed.
+- Report failed tests and limitations honestly.
+- Do not remove or weaken existing tests to make a build pass.
+
+## 8. Git safety
+- Check the current branch and git status before editing.
+- Never overwrite uncommitted user changes.
+- Never run destructive Git commands without explicit approval.
+- Never force-push, reset, clean or delete project data without approval.
+- Do not commit or push unless explicitly requested.
+
+## 9. Working procedure
+Before modifying code:
+1. Understand the requested change.
+2. Inspect relevant existing files.
+3. Identify dependencies and possible regressions.
+4. Explain the implementation plan for significant changes.
+5. Make only the necessary modifications.
+6. Verify the result with appropriate tests.
+
+If uncertain, ask rather than inventing project architecture or requirements.
+
+## 10. Final report
+After completing a task, report:
+- Files changed
+- What changed and why
+- Tests and commands actually executed
+- Test results
+- Remaining risks or limitations
+
+Accuracy and backward compatibility take priority over speed.
